@@ -2,7 +2,8 @@
 #include "Config.h"
 #include "blinker.h"
 
-int blinkDelay = 500; // current blink delay
+int state = 0;
+int pressedButton;
 
 void programSetup () {
     pinMode(PIN_4, OUTPUT); // RED
@@ -12,11 +13,15 @@ void programSetup () {
 }
 
 bool checkButtonPressed(int pin) {
-    if (digitalRead(pin) == LOW) {   // button pressed (pull-up logic)
-        delay(DEBOUNCE_DELAY);         // waiting debounce
-        if (digitalRead(pin) == LOW) { // approve pressed button
-            while (digitalRead(pin) == LOW) {
-                // waiting for button release
+    unsigned long currentValue = millis();
+
+    if (digitalRead(pin) == LOW) {
+        delay(DEBOUNCE_DELAY);
+        if (digitalRead(pin) == LOW) {
+            while (digitalRead(pin) == LOW) {}
+
+            if ((millis() - currentValue) >= PRESSED_BUTTON_DELAY) { // 2000 ms
+                pressedButton = pin;
             }
             return true;
         }
@@ -24,22 +29,76 @@ bool checkButtonPressed(int pin) {
     return false;
 }
 
+bool bothButtonsPressed() {
+    bool extButtonPreesed = false;
+
+    if (digitalRead(PIN_18) == LOW) {
+        delay(DEBOUNCE_DELAY);
+        if (digitalRead(PIN_18) == LOW) {
+            extButtonPreesed = true;
+        }
+    }
+
+    bool bootButtonPreesed = false;
+
+    if (digitalRead(PIN_0) == LOW) {
+        delay(DEBOUNCE_DELAY);
+        if (digitalRead(PIN_0) == LOW) {
+            bootButtonPreesed = true;
+        }
+    }
+
+    return extButtonPreesed == true && bootButtonPreesed == true;
+}
+
+void blinkLogic(int state) {
+    switch (state) {
+        case 0:
+            digitalWrite(PIN_4, HIGH);
+            digitalWrite(PIN_5, LOW);
+            delay(SLOW_BLINK);
+
+            digitalWrite(PIN_4, LOW);
+            digitalWrite(PIN_5, HIGH);
+            delay(SLOW_BLINK);
+            break;
+        case 1:
+            digitalWrite(PIN_4, HIGH);
+            digitalWrite(PIN_5, LOW);
+            delay(FAST_BLINK);
+
+            digitalWrite(PIN_4, LOW);
+            digitalWrite(PIN_5, HIGH);
+            delay(FAST_BLINK);
+            break;
+        case 2:
+            digitalWrite(PIN_4, HIGH);
+            digitalWrite(PIN_5, HIGH);
+            delay(FAST_BLINK);
+
+            digitalWrite(PIN_4, LOW);
+            digitalWrite(PIN_5, LOW);
+            delay(FAST_BLINK);
+            break;
+    }
+}
+
 void programLoop () {
-    // button check
-    if (checkButtonPressed(PIN_18)) {
-        blinkDelay = FAST_BLINK;
+    pressedButton = 1000;
+
+    if (bothButtonsPressed()) {
+        state = 2;
+    } else if (checkButtonPressed(PIN_18)) {
+        state = 1;
+        if (pressedButton == PIN_18) {
+            state = 2;
+        }
+    } else if (checkButtonPressed(PIN_0)) {
+        state = 0;
+        if (pressedButton == PIN_0) {
+            state = 2;
+        }
     }
 
-    if (checkButtonPressed(PIN_0)) {
-        blinkDelay = SLOW_BLINK;
-    }
-
-    // blink logic
-    digitalWrite(PIN_4, HIGH);
-    digitalWrite(PIN_5, LOW);
-    delay(blinkDelay);
-
-    digitalWrite(PIN_4, LOW);
-    digitalWrite(PIN_5, HIGH);
-    delay(blinkDelay);
+    blinkLogic(state);
 }
