@@ -4,8 +4,10 @@
 
 int state = 0;
 int pressedButton;
+unsigned long interval;
 
 void programSetup () {
+    Serial.begin(115200);
     pinMode(PIN_4, OUTPUT); // RED
     pinMode(PIN_5, OUTPUT); // BLUE
     pinMode(PIN_18, INPUT_PULLUP); // EXTERNAL BUTTON
@@ -84,21 +86,38 @@ void blinkLogic(int state) {
 }
 
 void programLoop () {
-    pressedButton = 1000;
+    // pressedButton = 1000;
 
-    if (bothButtonsPressed()) {
-        state = 2;
-    } else if (checkButtonPressed(PIN_18)) {
-        state = 1;
-        if (pressedButton == PIN_18) {
-            state = 2;
-        }
-    } else if (checkButtonPressed(PIN_0)) {
-        state = 0;
-        if (pressedButton == PIN_0) {
-            state = 2;
-        }
+    // if (bothButtonsPressed()) {
+    //     state = 2;
+    // } else if (checkButtonPressed(PIN_18)) {
+    //     state = 1;
+    //     if (pressedButton == PIN_18) {
+    //         state = 2;
+    //     }
+    // } else if (checkButtonPressed(PIN_0)) {
+    //     state = 0;
+    //     if (pressedButton == PIN_0) {
+    //         state = 2;
+    //     }
+    // }
+
+    unsigned long  currentValue = millis();
+
+    if (!interval) {
+        interval = currentValue;
     }
 
+    if ((currentValue -  interval) >= CHANGING_INTERVAL) {
+        state = state + 1;
+
+        if (state > 2) {
+            state = 0;
+        }
+
+        interval = interval = currentValue;
+    }
+
+    Serial.printf("state: %d\n", state);
     blinkLogic(state);
 }
