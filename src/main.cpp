@@ -20,9 +20,11 @@ void loop() {
     bool currentButtonState = digitalRead(PIN_6);
 
     if (currentButtonState == LOW && lastButtonState == HIGH) {
-        mode = mode + 1;
+        if (mode == 0) {
+            mode = 1;
+        }
 
-        if (mode > 2) {
+        if (mode == 2) {
             mode = 0;
         }
     
@@ -32,24 +34,25 @@ void loop() {
 
     lastButtonState = currentButtonState;
 
-    if (mode == 0) {
+    if (mode == 1) {
         uint16_t raw = analogRead(PIN_4);
         // float volts = raw * 3.3 / 4096.0;
         // uint32_t mvolts = analogReadMilliVolts(PIN_4);
         // Serial.printf("raw: %d, voltage: %.3f, miliVolts: %u mV\n", raw, volts, mvolts);
 
         if (raw < SHADOW_VALUE) {
-            digitalWrite(PIN_5, HIGH);
-        } else {
-            digitalWrite(PIN_5, LOW);
+            mode = 2;
         }
     }
 
-    if (mode == 1) {
+    if (mode == 2) {
         digitalWrite(PIN_5, HIGH);
+        delay(100);
+        digitalWrite(PIN_5, LOW);
+        delay(100);
     }
 
-    if (mode == 2) {
+    if (mode == 0) {
         digitalWrite(PIN_5, LOW);
     }
 }
