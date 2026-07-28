@@ -1,23 +1,18 @@
 #include <Arduino.h>
 #include "config.h"
-
-volatile int16_t counter = 0;
-volatile bool buttonFlag = false;
-
-void IRAM_ATTR reaction() {
-    counter++;
-    buttonFlag = true;
-}
+#include "driver/adc.h"
 
 void setup() {
-    pinMode(PIN_18, INPUT_PULLUP); //BUTTON
     Serial.begin(115200);
-    attachInterrupt(digitalPinToInterrupt(PIN_18), reaction, FALLING);
+    analogReadResolution(12);
+    analogSetPinAttenuation(PIN_4, ADC_11db); // pin 4 - ADC pin
 }
 
 void loop() {
-    if (buttonFlag) {
-        buttonFlag = false;
-        Serial.println("\nLEFT Button Pressed! Count: " + String(counter));
-    }
+    uint16_t raw = analogRead(PIN_4);
+    float volts = raw * 3.3 / 4096.0;
+    uint32_t mvolts = analogReadMilliVolts(PIN_4);
+
+    Serial.printf("raw: %d, voltage: %.3f, miliVolts: %u mV\n", raw, volts, mvolts);
+    delay(100);
 }
