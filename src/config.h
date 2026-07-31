@@ -1,4 +1,5 @@
 #pragma once
 
-constexpr int LED_PIN_4 = 4;
-constexpr int BLINK_DURATION = 1000;
+static constexpr int LED_PIN_4 = 4;
+static constexpr int BLINK_DURATION = 1000000;
+static constexpr int PRINT_INTERVAL = 1000;
