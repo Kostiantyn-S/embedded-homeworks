@@ -1,7 +1,4 @@
 #pragma once
 
-constexpr int PIN_0 = 0;
-constexpr int PIN_4 = 4;
-constexpr int PIN_5 = 5;
-constexpr int PIN_6 = 6;
-constexpr int PIN_18 = 18;
+constexpr int LED_PIN_4 = 4;
+constexpr int BLINK_DURATION = 1000;

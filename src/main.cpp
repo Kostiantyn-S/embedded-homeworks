@@ -1,9 +1,25 @@
-#include "homework_1_4_LED_Blinker_with_button/blinker.h"
+#include <Arduino.h>
+#include <led/Led.h>
+#include <Config.h>
+
+Led* led;
+unsigned long interval;
 
 void setup() {
-    programSetup();
+    Serial.begin(115200);
+    led = new Led(LED_PIN_4);
 }
 
 void loop() {
-    programLoop();
+    unsigned long  currentValue = millis();
+
+    if (!interval) {
+        interval = currentValue;
+    }
+
+    if ((currentValue -  interval) >= BLINK_DURATION) {
+        led -> toggle();
+
+        interval = currentValue;
+    }
 }
