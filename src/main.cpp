@@ -2,58 +2,43 @@
 #include <led/Led.h>
 #include <Config.h>
 
-Led* led;
-unsigned long interval;
-int counter;
-unsigned long counterInterval;
-volatile bool buttonPressed;
+Led* red_led;
+unsigned long red_led_timer;
 
-void IRAM_ATTR onChange() {
-    buttonPressed = digitalRead(BUTTON_PIN_5) == LOW ? true : false;
-}
+Led* blue_led;
+unsigned long blue_led_timer;
+
+Led* yellow_led;
+unsigned long yellow_led_timer;
 
 void setup() {
-    Serial.begin(115200);
-    led = new Led(LED_PIN_4);
-    counter = 0;
-    
-    pinMode(BUTTON_PIN_5, INPUT_PULLUP);
-    attachInterrupt(digitalPinToInterrupt(BUTTON_PIN_5), onChange, CHANGE);
-    buttonPressed = false;
+    unsigned long currentValue = millis();
 
-    unsigned long  currentValue = micros();
-    interval = currentValue;
-    counterInterval = currentValue;
-}
+    red_led = new Led(RED_LED_PIN_4);
+    red_led_timer = currentValue;
 
-void ledLogic(unsigned long currentValue) {
-    if ((currentValue -  interval) >= BLINK_DURATION) {
-        led -> toggle();
+    blue_led = new Led(BLUE_PIN_5);
+    blue_led_timer = currentValue;
 
-        interval = currentValue;
-    }
-}
-
-void counterLogic(unsigned long currentValue) {
-    counter++;
-
-    if (counter >= PRINT_INTERVAL) {
-        Serial.printf("1000 iteration = %lu μs\n", (currentValue - counterInterval));
-        Serial.printf("1 iteration = %lu μs\n", (currentValue - counterInterval) / PRINT_INTERVAL);
-
-        counterInterval = currentValue;
-        counter = 0;
-    }
+    yellow_led = new Led(YELLOW_PIN_6);
+    yellow_led_timer = currentValue;
 }
 
 void loop() {
-    unsigned long  currentValue = micros();
+    unsigned long currentValue = millis();
 
-    if (buttonPressed) {
-        return led -> set(LedState::ON);
-    } else {
-        ledLogic(currentValue);
+    if (currentValue - red_led_timer >= RED_LED_BLINK_INTERVAL) {
+        red_led -> toggle();
+        red_led_timer = currentValue;
     }
 
-    counterLogic(currentValue);
+    if (currentValue - blue_led_timer >= BLUE_LED_BLINK_INTERVAL) {
+        blue_led -> toggle();
+        blue_led_timer = currentValue;
+    }
+
+    if (currentValue - yellow_led_timer >= YELLOW_LED_BLINK_INTERVAL) {
+        yellow_led -> toggle();
+        yellow_led_timer = currentValue;
+    }
 }
