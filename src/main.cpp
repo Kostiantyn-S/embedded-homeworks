@@ -1,44 +1,73 @@
 #include <Arduino.h>
-#include <led/Led.h>
 #include <Config.h>
 
-Led* red_led;
-unsigned long red_led_timer;
+static unsigned long lastPulse;
+volatile bool relayReaction;
+volatile unsigned long reactionTime;
+volatile bool waitingForReaction;
 
-Led* blue_led;
-unsigned long blue_led_timer;
+unsigned long commandTime;
+unsigned long measurements[10];
+int measurementCount = 0;
+static bool isOpen = false;
 
-Led* yellow_led;
-unsigned long yellow_led_timer;
+void openTransistor() {
+    digitalWrite(TRANSISTOR_BASE_PIN_4, true);
+}
+
+void closeTransistor() {
+    digitalWrite(TRANSISTOR_BASE_PIN_4, false);
+}
+
+void IRAM_ATTR reaction() {
+    if (waitingForReaction) {
+        reactionTime = millis();
+        relayReaction = true;
+        waitingForReaction = false;
+    }
+}
 
 void setup() {
-    unsigned long currentValue = millis();
+    Serial.begin(115200);
+    pinMode(TRANSISTOR_BASE_PIN_4, OUTPUT);
+    lastPulse = millis();
 
-    red_led = new Led(RED_LED_PIN_4);
-    red_led_timer = currentValue;
-
-    blue_led = new Led(BLUE_PIN_5);
-    blue_led_timer = currentValue;
-
-    yellow_led = new Led(YELLOW_PIN_6);
-    yellow_led_timer = currentValue;
+    pinMode(RELAY_PIN_5, INPUT_PULLUP);
+    attachInterrupt(digitalPinToInterrupt(RELAY_PIN_5), reaction, RISING);
+    relayReaction = false;
+    waitingForReaction = false;
 }
 
 void loop() {
-    unsigned long currentValue = millis();
+    unsigned long now = millis();
 
-    if (currentValue - red_led_timer >= RED_LED_BLINK_INTERVAL) {
-        red_led -> toggle();
-        red_led_timer = currentValue;
+    if (now - lastPulse >= PULSE_INTERVAL) {
+        commandTime = now;
+        openTransistor();
+        isOpen = true;
+        waitingForReaction = true;
+        lastPulse = now;
+    } else if (now - lastPulse >= PULSE_INTERVAL / 2 && isOpen) {
+        closeTransistor();
+        isOpen = false;
     }
 
-    if (currentValue - blue_led_timer >= BLUE_LED_BLINK_INTERVAL) {
-        blue_led -> toggle();
-        blue_led_timer = currentValue;
+    if (relayReaction) {
+        relayReaction = false;
+        unsigned long delayValue = reactionTime - commandTime;
+        Serial.printf("Relay reaction delay - %lu\n", delayValue);
+        measurements[measurementCount++] = delayValue;
+
+        if (measurementCount >= 10) {
+            double sum = 0.0;
+            for (int i = 0; i < measurementCount; ++i) {
+                sum += measurements[i];
+            }
+            double average = sum / measurementCount;
+            Serial.printf("Average - %.2f\n", average);
+            measurementCount = 0;
+        }
     }
 
-    if (currentValue - yellow_led_timer >= YELLOW_LED_BLINK_INTERVAL) {
-        yellow_led -> toggle();
-        yellow_led_timer = currentValue;
-    }
+    delay(500);
 }
