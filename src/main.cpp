@@ -1,73 +1,36 @@
 #include <Arduino.h>
 #include <Config.h>
 
-static unsigned long lastPulse;
-volatile bool relayReaction;
-volatile unsigned long reactionTime;
-volatile bool waitingForReaction;
-
-unsigned long commandTime;
-unsigned long measurements[10];
-int measurementCount = 0;
-static bool isOpen = false;
-
-void openTransistor() {
-    digitalWrite(TRANSISTOR_BASE_PIN_4, true);
-}
-
-void closeTransistor() {
-    digitalWrite(TRANSISTOR_BASE_PIN_4, false);
-}
-
-void IRAM_ATTR reaction() {
-    if (waitingForReaction) {
-        reactionTime = millis();
-        relayReaction = true;
-        waitingForReaction = false;
-    }
-}
+static bool pwmState;
+static unsigned long lastSwitchTime;
 
 void setup() {
     Serial.begin(115200);
-    pinMode(TRANSISTOR_BASE_PIN_4, OUTPUT);
-    lastPulse = millis();
 
-    pinMode(RELAY_PIN_5, INPUT_PULLUP);
-    attachInterrupt(digitalPinToInterrupt(RELAY_PIN_5), reaction, RISING);
-    relayReaction = false;
-    waitingForReaction = false;
+    analogReadResolution(ADC_RESOLUTION);
+    analogSetPinAttenuation(ADC_PIN_4, ADC_11db);
+
+    pinMode(BASE_PIN_5, OUTPUT);
+    pwmState = LOW;
+
+    lastSwitchTime = micros();
+}
+
+float onDuration() {
+    return PWM_PERIOD_US * analogRead(ADC_PIN_4) / (float)RANGE;
 }
 
 void loop() {
-    unsigned long now = millis();
+    unsigned long now = micros();
+    float pwmDelay = onDuration();
+    float difference = now - lastSwitchTime;
 
-    if (now - lastPulse >= PULSE_INTERVAL) {
-        commandTime = now;
-        openTransistor();
-        isOpen = true;
-        waitingForReaction = true;
-        lastPulse = now;
-    } else if (now - lastPulse >= PULSE_INTERVAL / 2 && isOpen) {
-        closeTransistor();
-        isOpen = false;
+    if (difference > PWM_PERIOD_US) {
+        lastSwitchTime = now;
+        difference = 0;
     }
 
-    if (relayReaction) {
-        relayReaction = false;
-        unsigned long delayValue = reactionTime - commandTime;
-        Serial.printf("Relay reaction delay - %lu\n", delayValue);
-        measurements[measurementCount++] = delayValue;
+    pwmState = difference < pwmDelay ? HIGH : LOW;
 
-        if (measurementCount >= 10) {
-            double sum = 0.0;
-            for (int i = 0; i < measurementCount; ++i) {
-                sum += measurements[i];
-            }
-            double average = sum / measurementCount;
-            Serial.printf("Average - %.2f\n", average);
-            measurementCount = 0;
-        }
-    }
-
-    delay(500);
+    digitalWrite(BASE_PIN_5, pwmState);
 }
